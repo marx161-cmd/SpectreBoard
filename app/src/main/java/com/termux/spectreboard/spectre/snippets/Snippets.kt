@@ -120,7 +120,7 @@ class SnippetSet(val snippets: List<Snippet>, val globalVars: List<SnippetVar> =
  * placeholder stays as typed in the export.
  */
 object SnippetRenderer {
-    private val placeholder = Regex("""\{\{\s*([A-Za-z0-9_.\-]+)\s*}}""")
+    private val placeholder = Regex("""\{\{\s*([A-Za-z0-9_.\-]+)\s*\}\}""")  // ICU (Android) needs the closing braces escaped; JVM tests did not catch it
 
     fun render(
         snippet: Snippet,
