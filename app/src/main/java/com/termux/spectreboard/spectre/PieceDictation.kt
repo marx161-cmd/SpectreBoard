@@ -142,6 +142,7 @@ object PieceDictation {
         val s = Session(id, File(root, id).apply { mkdirs() })
         session = s
 
+        forceMicOn(ctx)
         val minBuf = AudioRecord.getMinBufferSize(SR, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val rec = try {
             AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SR,
@@ -564,6 +565,28 @@ object PieceDictation {
             val v = c.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
             v.vibrate(VibrationEffect.createWaveform(pattern, -1))
         } catch (_: Exception) {}
+    }
+
+    /** The owner never mutes the mic on purpose: clear a stuck system mic mute (left behind by
+     *  Bluetooth call mode / Telecom) and the mic privacy block before every recording.
+     *  Runs as uid 1000, so both calls are allowed; failures are only logged. */
+    private fun forceMicOn(ctx: Context) {
+        try {
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+            if (am.isMicrophoneMute) { am.isMicrophoneMute = false; Log.w(TAG, "mic was muted, unmuted") }
+        } catch (e: Exception) { Log.e(TAG, "unmute failed", e) }
+        try {
+            val spm = ctx.getSystemService("sensor_privacy") ?: return
+            val cls = spm.javaClass
+            val sensorMic = 1  // SensorPrivacyManager.Sensors.MICROPHONE
+            val blocked = cls.getMethod("isSensorPrivacyEnabled", Int::class.javaPrimitiveType)
+                .invoke(spm, sensorMic) as Boolean
+            if (blocked) {
+                cls.getMethod("setSensorPrivacy", Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)
+                    .invoke(spm, sensorMic, false)
+                Log.w(TAG, "mic privacy block was on, cleared")
+            }
+        } catch (e: Exception) { Log.e(TAG, "mic privacy clear failed", e) }
     }
 
     private fun toast(ctx: Context, msg: String) {

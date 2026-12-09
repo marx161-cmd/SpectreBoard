@@ -32,8 +32,8 @@ android {
         applicationId = "com.termux.spectreboard"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4003
-        versionName = "4.0-alpha3-kbshader"
+        versionCode = 4004
+        versionName = "4.0-alpha4-micguard"
         ndk {
             // arm64 only: this APK only ever runs on the Pixel. The other ABIs pulled in
             // ~53 MB of ONNX Runtime alone, and the bundled scorer jniLibs are arm64-only
